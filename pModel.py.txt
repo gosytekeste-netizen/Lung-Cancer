@@ -1,0 +1,60 @@
+import tensorflow as tf
+from tensorflow.keras import layers, models
+import xgboost as xgb
+from tensorflow.keras.applications import ResNet50, DenseNet121, VGG16, InceptionV3
+from sklearn.ensemble import VotingClassifier
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+
+# Image model (DenseNet121 for the proposed model)
+def build_image_model(input_shape=(224, 224, 3)):
+    base_model = tf.keras.applications.DenseNet121(input_shape=input_shape, include_top=False, weights='imagenet')
+    base_model.trainable = False  # Freezing layers
+    model = models.Sequential([
+        base_model,
+        layers.GlobalAveragePooling2D(),
+        layers.Dense(256, activation='relu'),
+        layers.Dropout(0.5),
+        layers.Dense(1, activation='sigmoid')  # Binary classification
+    ])
+    model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+    return model
+
+# Existing models (ResNet50, DenseNet121, VGG-16, AlexNet)
+def build_resnet50_model(input_shape=(224, 224, 3)):
+    model = tf.keras.applications.ResNet50(input_shape=input_shape, include_top=False, weights='imagenet')
+    model.trainable = False
+    return models.Sequential([
+        model,
+        layers.GlobalAveragePooling2D(),
+        layers.Dense(1, activation='sigmoid')
+    ])
+
+def build_vgg16_model(input_shape=(224, 224, 3)):
+    model = tf.keras.applications.VGG16(input_shape=input_shape, include_top=False, weights='imagenet')
+    model.trainable = False
+    return models.Sequential([
+        model,
+        layers.GlobalAveragePooling2D(),
+        layers.Dense(1, activation='sigmoid')
+    ])
+
+def build_alexnet_model(input_shape=(224, 224, 3)):
+    model = tf.keras.applications.AlexNet(input_shape=input_shape, include_top=False, weights='imagenet')
+    model.trainable = False
+    return models.Sequential([
+        model,
+        layers.GlobalAveragePooling2D(),
+        layers.Dense(1, activation='sigmoid')
+    ])
+
+# XGBoost Model for clinical data
+def build_clinical_model():
+    return xgb.XGBClassifier(objective='binary:logistic', eval_metric='logloss')
+
+# Ensemble hybrid model combining DenseNet for image data and XGBoost for clinical data
+def build_ensemble_model(image_model, clinical_model):
+    ensemble_model = VotingClassifier(estimators=[
+        ('image_model', image_model),
+        ('clinical_model', clinical_model)
+    ], voting='hard')
+    return ensemble_model

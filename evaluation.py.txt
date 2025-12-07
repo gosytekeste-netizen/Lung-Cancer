@@ -1,0 +1,31 @@
+from scripts.model import build_ensemble_model, build_image_model, build_clinical_model
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+
+# Evaluate the ensemble model
+def evaluate_model():
+    image_data = preprocess_image_data('data/raw/images')
+    clinical_data = preprocess_clinical_data('data/raw/clinical_data.csv')
+
+    X_train, X_test, y_train, y_test = split_data(image_data, clinical_data)
+
+    # Load the trained image and clinical models
+    image_model = build_image_model()
+    image_model.load_weights('models/image_model.h5')
+
+    clinical_model = build_clinical_model()
+    clinical_model.load_model('models/clinical_model.pkl')
+
+    # Make predictions using the ensemble model
+    ensemble_model = build_ensemble_model(image_model, clinical_model)
+    predictions = ensemble_model.predict([X_test, X_test])
+
+    # Evaluate the model's performance
+    accuracy = accuracy_score(y_test, predictions)
+    precision = precision_score(y_test, predictions)
+    recall = recall_score(y_test, predictions)
+    f1 = f1_score(y_test, predictions)
+
+    print(f"Accuracy: {accuracy}")
+    print(f"Precision: {precision}")
+    print(f"Recall: {recall}")
+    print(f"F1-Score: {f1}")

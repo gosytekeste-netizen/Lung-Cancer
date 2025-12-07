@@ -1,0 +1,50 @@
+from tensorflow.keras.callbacks import EarlyStopping
+from sklearn.model_selection import train_test_split
+from scripts.preprocess import preprocess_image_data, preprocess_clinical_data, split_data
+from scripts.model import build_image_model, build_clinical_model, build_ensemble_model
+import numpy as np
+
+# Train image model
+def train_image_model():
+    image_data = preprocess_image_data('data/raw/images')
+    clinical_data = preprocess_clinical_data('data/raw/clinical_data.csv')
+    
+    # Use the clinical data as labels for training (binary)
+    X_train, X_test, y_train, y_test = split_data(image_data, clinical_data)
+    
+    image_model = build_image_model()
+    
+    # Train the model
+    image_model.fit(X_train, y_train, epochs=10, batch_size=32, validation_data=(X_test, y_test))
+    image_model.save('models/image_model.h5')
+    return image_model
+
+# Train the XGBoost model for clinical data
+def train_clinical_model():
+    image_data = preprocess_image_data('data/raw/images')
+    clinical_data = preprocess_clinical_data('data/raw/clinical_data.csv')
+    
+    X_train, X_test, y_train, y_test = split_data(image_data, clinical_data)
+    
+    clinical_model = build_clinical_model()
+    clinical_model.fit(X_train, y_train)
+    
+    # Save the clinical model
+    clinical_model.save('models/clinical_model.pkl')
+    return clinical_model
+
+# Train the hybrid ensemble model
+def train_ensemble_model():
+    image_data = preprocess_image_data('data/raw/images')
+    clinical_data = preprocess_clinical_data('data/raw/clinical_data.csv')
+    
+    X_train, X_test, y_train, y_test = split_data(image_data, clinical_data)
+    
+    image_model = build_image_model()
+    clinical_model = build_clinical_model()
+    
+    ensemble_model = build_ensemble_model(image_model, clinical_model)
+    
+    ensemble_model.fit([X_train, X_train], y_train)  # Train ensemble with both image and clinical data
+    ensemble_model.save('models/ensemble_model.pkl')
+    return ensemble_model
